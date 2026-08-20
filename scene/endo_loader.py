@@ -251,7 +251,14 @@ class EndoNeRF_Dataset(object):
             
             num_pts = pts.shape[0]
             num_sel = int(5000 / len(self.image_poses))
-            sel_idxs = np.random.choice(num_pts, num_sel, replace=False)
+            # D4D-Bench patch: allow sampling with replacement.
+            # On some D4D clips a frame's fuse_mask (motion mask AND tissue
+            # mask) leaves fewer valid points than num_sel, which makes
+            # np.random.choice(..., replace=False) raise ValueError and abort
+            # training. Upstream only tested on EndoNeRF/StereoMIS where this
+            # never happens. replace=True keeps the intended per-frame point
+            # budget at the cost of duplicated points in rare frames.
+            sel_idxs = np.random.choice(num_pts, num_sel, replace=True)
             pts_sel, colors_sel = pts[sel_idxs], colors[sel_idxs]
             pts_total.append(pts_sel)
             colors_total.append(colors_sel)
